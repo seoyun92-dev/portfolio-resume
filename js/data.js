@@ -76,10 +76,10 @@ const portfolio = {
               fileId: "contact",
             },
             {
-              title: "이력서 PDF",
-              description: "이력서를 PDF로 다운로드하세요",
+              title: "이력서 다운로드",
+              description: "이력서를 다운로드하세요 (.doc)",
               fileId: null,
-              isPdf: true,
+              isDownload: true,
             },
           ],
         },
@@ -598,7 +598,6 @@ const portfolio = {
             "통합 테스트 및 운영 유지보수",
           ],
         },
-        ,
       ],
     },
 
@@ -890,12 +889,12 @@ const portfolio = {
         },
         {
           type: "paragraph",
-          content: "아래 버튼에서 이력서 PDF를 다운로드할 수 있습니다.",
+          content: "아래 버튼에서 이력서를 다운로드할 수 있습니다.",
         },
         {
           type: "button",
-          content: "이력서 PDF 다운로드",
-          isPdf: true,
+          content: "이력서 다운로드 (.doc)",
+          isDownload: true,
         },
       ],
     },
@@ -1168,20 +1167,6 @@ const portfolio = {
  */
 function getFile(fileId) {
   return portfolio.files[fileId] || null;
-}
-
-/**
- * 트리에서 항목 찾기
- */
-function findTreeItem(tree, predicate) {
-  for (const item of tree) {
-    if (predicate(item)) return item;
-    if (item.children) {
-      const found = findTreeItem(item.children, predicate);
-      if (found) return found;
-    }
-  }
-  return null;
 }
 
 /**

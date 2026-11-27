@@ -18,7 +18,6 @@ class PortfolioApp {
     this.sidebarOverlay = document.getElementById("sidebarOverlay");
     this.statusPath = document.getElementById("statusPath");
     this.statusViewMode = document.getElementById("statusViewMode");
-    this.toastContainer = document.getElementById("toastContainer");
 
     // 상태
     this.openTabs = [];
@@ -351,16 +350,16 @@ class PortfolioApp {
         card.style.cursor = "pointer";
       }
 
-      // PDF 다운로드 버튼
-      if (card.dataset.isPdf) {
-        card.addEventListener("click", (e) => this.downloadPdf(e.currentTarget));
+      // 이력서 다운로드 버튼
+      if (card.dataset.isDownload) {
+        card.addEventListener("click", () => this.downloadResume());
       }
     });
 
     // 버튼 클릭 이벤트
     this.editorView.querySelectorAll(".view-button").forEach((btn) => {
-      if (btn.dataset.isPdf) {
-        btn.addEventListener("click", (e) => this.downloadPdf(e.currentTarget));
+      if (btn.dataset.isDownload) {
+        btn.addEventListener("click", () => this.downloadResume());
       }
     });
 
@@ -571,7 +570,7 @@ class PortfolioApp {
           const card = document.createElement("div");
           card.className = "card";
           card.dataset.fileId = item.fileId || "null";
-          if (item.isPdf) card.dataset.isPdf = "true";
+          if (item.isDownload) card.dataset.isDownload = "true";
 
           const title = document.createElement("div");
           title.className = "card-title";
@@ -788,8 +787,8 @@ class PortfolioApp {
         btn.style.fontWeight = "600";
         btn.style.fontSize = "13px";
 
-        if (section.isPdf) {
-          btn.dataset.isPdf = "true";
+        if (section.isDownload) {
+          btn.dataset.isDownload = "true";
         }
 
         btn.addEventListener("mouseenter", () => {
@@ -1438,146 +1437,21 @@ class PortfolioApp {
   }
 
   // ========================================================================
-  // PDF 다운로드 (자기소개/경력/기술스택/학력·자격을 이어붙여 브라우저 인쇄로 저장)
+  // 이력서 다운로드 (박서윤_이력서.doc 파일 다운로드)
   // ========================================================================
 
-  downloadPdf(triggerEl) {
-    if (window.innerWidth <= 768) {
-      if (triggerEl) {
-        const rect = triggerEl.getBoundingClientRect();
-        this.showToastNear(
-          "PDF 저장은 PC에서 시도해 주세요",
-          "warning",
-          rect.left + rect.width / 2,
-          rect.top,
-        );
-      } else {
-        this.showToast("PDF 저장은 PC에서 시도해 주세요", "warning");
-      }
-      return;
-    }
-
-    const printResume = this.getOrBuildPrintResume();
-    const avatar = printResume.querySelector(".profile-avatar");
-
-    const proceed = () => {
-      this.syncProfileAvatarSize(
-        printResume.querySelector(".profile-section"),
-      );
-      this.triggerResumePrint();
-    };
-
-    if (avatar && !avatar.complete) {
-      avatar.addEventListener("load", proceed, { once: true });
-    } else {
-      proceed();
-    }
-  }
-
-  // 인쇄 전용 콘텐츠는 한 번만 만들어 재사용한다(데이터가 정적이라 매번 다시 만들 필요 없음)
-  getOrBuildPrintResume() {
-    const existing = document.getElementById("printResume");
-    if (existing) return existing;
-
-    const container = document.createElement("div");
-    container.id = "printResume";
-    container.className = "content-view";
-
-    const header = document.createElement("div");
-    header.className = "print-header";
-
-    const nameEl = document.createElement("div");
-    nameEl.className = "print-header-name";
-    nameEl.textContent = "박서윤 이력서";
-    header.appendChild(nameEl);
-
-    const email = this.getContactEmail();
-    if (email) {
-      const emailEl = document.createElement("div");
-      emailEl.className = "print-header-email";
-      emailEl.textContent = email;
-      header.appendChild(emailEl);
-    }
-
-    container.appendChild(header);
-
-    ["intro", "career_a", "career_b", "skills", "edu"].forEach((fileId) => {
-      const file = getFile(fileId);
-      if (!file || !Array.isArray(file.sections)) return;
-
-      file.sections.forEach((section) => {
-        const el = this.renderSection(section);
-        if (el) container.appendChild(el);
-      });
-    });
-
-    document.body.appendChild(container);
-    return container;
-  }
-
-  // 연락처.md의 links 섹션에서 이메일을 읽어온다(데이터 이중 관리 방지)
-  getContactEmail() {
-    const contact = getFile("contact");
-    if (!contact || !Array.isArray(contact.sections)) return "";
-
-    const linksSection = contact.sections.find(
-      (section) => section.type === "links",
-    );
-    const url = linksSection?.items?.[0]?.url;
-    if (!url) return "";
-
-    return url.startsWith("mailto:") ? url.slice("mailto:".length) : url;
-  }
-
-  triggerResumePrint() {
-    this.showPrintNotice(
-      "인쇄 대화상자에서 '대상'을 PDF로 저장으로 선택해 주세요",
-    );
-
-    const originalTitle = document.title;
-    document.title = "박서윤_이력서";
-    window.addEventListener(
-      "afterprint",
-      () => {
-        document.title = originalTitle;
-      },
-      { once: true },
-    );
-
-    // 안내 배너를 읽을 시간을 준 뒤 인쇄 대화상자를 연다(바로 열면 화면을 덮어 안내가 안 보임)
-    window.setTimeout(() => {
-      window.print();
-    }, 700);
-  }
-
-  // 화면 상단 중앙에 짧게 떴다 사라지는 인쇄 안내 배너
-  showPrintNotice(message) {
-    const notice = document.createElement("div");
-    notice.className = "print-notice";
-    notice.textContent = message;
-
-    document.body.appendChild(notice);
-
-    window.setTimeout(() => {
-      notice.remove();
-    }, 2500);
+  downloadResume() {
+    const link = document.createElement("a");
+    link.href = "박서윤_이력서.doc";
+    link.download = "박서윤_이력서.doc";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
   }
 
   // ========================================================================
   // 토스트 알림
   // ========================================================================
-
-  showToast(message, type = "info") {
-    const toast = document.createElement("div");
-    toast.className = `toast ${type}`;
-    toast.textContent = message;
-
-    this.toastContainer.appendChild(toast);
-
-    setTimeout(() => {
-      toast.remove();
-    }, 3000);
-  }
 
   // 클릭 지점(커서) 근처에 바로 눈에 띄는 짧은 토스트를 띄운다 (예: 복사 버튼 피드백)
   showToastNear(message, type = "info", x, y) {

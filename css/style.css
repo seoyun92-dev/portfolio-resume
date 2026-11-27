@@ -1175,17 +1175,6 @@ body {
 }
 
 /* 토스트 */
-.toast-container {
-  position: fixed;
-  bottom: 20px;
-  right: 20px;
-  z-index: 1001;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  pointer-events: none;
-}
-
 .toast {
   background: var(--color-bg-secondary);
   border: 1px solid var(--color-border);
@@ -1239,11 +1228,6 @@ body {
 .toast.warning {
   border-color: #dcdcaa;
   color: #dcdcaa;
-}
-
-.toast.error {
-  border-color: #f48771;
-  color: #f48771;
 }
 
 /* 모바일 사이드바 오버레이 (기본: 숨김) */
@@ -1424,118 +1408,3 @@ body {
   }
 }
 
-/* ============================================================================
-   이력서 PDF 인쇄 (브라우저 인쇄 기능 활용)
-   - #printResume은 화면에서는 보이지 않지만(화면 밖으로 이동) 실제 레이아웃은 가지고
-     있어야 profile 섹션의 아바타 크기 동기화(JS)가 정상 동작한다.
-   ============================================================================ */
-#printResume {
-  position: fixed;
-  top: 0;
-  left: -99999px;
-  width: 800px;
-  background: #ffffff;
-  color: #1a1a1a;
-}
-
-.print-header {
-  padding: 15px 20px 0;
-}
-
-.print-header-name {
-  font-size: 22px;
-  font-weight: 700;
-}
-
-.print-header-email {
-  margin-top: 4px;
-  font-size: 13px;
-  color: var(--color-text-secondary);
-}
-
-/* 인쇄 대화상자가 열리기 직전, 화면 상단 중앙에 띄우는 안내 배너 */
-.print-notice {
-  position: fixed;
-  top: 24px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 3000;
-  background: var(--color-bg-secondary);
-  border: 1px solid var(--color-accent);
-  color: var(--color-text-primary);
-  padding: 14px 22px;
-  border-radius: 8px;
-  font-size: 14px;
-  font-weight: 600;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
-  animation: printNoticeIn 0.2s ease;
-  pointer-events: none;
-}
-
-@keyframes printNoticeIn {
-  from {
-    opacity: 0;
-    transform: translate(-50%, -10px);
-  }
-  to {
-    opacity: 1;
-    transform: translate(-50%, 0);
-  }
-}
-
-@media print {
-  @page {
-    margin: 15mm;
-  }
-
-  /* IDE 레이아웃용 고정 높이/overflow:hidden을 풀어야 #printResume 전체 길이가
-     인쇄 영역에 포함된다(그대로 두면 한 화면 높이에서 잘려 1페이지만 출력됨) */
-  html,
-  body {
-    height: auto !important;
-    overflow: visible !important;
-  }
-
-  /* #printResume을 제외한 body의 모든 직계 자식(사이드바·탭바·상태바·위젯·투어·모달 등)을 숨긴다 */
-  body > *:not(#printResume) {
-    display: none !important;
-  }
-
-  /* 현재 테마와 무관하게 인쇄는 항상 밝은 배경/어두운 글씨로 나오도록 강제 */
-  :root {
-    --color-bg-main: #ffffff;
-    --color-bg-secondary: #f8f8f8;
-    --color-bg-tertiary: #f0f0f0;
-    --color-border: #cccccc;
-    --color-text-primary: #1a1a1a;
-    --color-text-secondary: #555555;
-    --color-accent: #0078d4;
-    --color-accent-hover: #005a9e;
-  }
-
-  #printResume {
-    position: static;
-    left: auto;
-    top: auto;
-    width: auto;
-  }
-
-  /* 연도별 업무 및 성과는 접힘 상태와 무관하게 항상 전부 펼쳐서 인쇄한다 */
-  #printResume .year-card-body {
-    max-height: none !important;
-    overflow: visible !important;
-    padding: 0 12px 12px !important;
-  }
-
-  #printResume .year-card-arrow {
-    display: none;
-  }
-
-  /* 표 한 줄/카드 하나가 페이지 중간에서 잘리는 것만 최소한으로 방지 */
-  #printResume .table-wrapper table,
-  #printResume .year-card-item,
-  #printResume .detail-list-item,
-  #printResume .tag-group {
-    break-inside: avoid;
-  }
-}
