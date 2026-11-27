@@ -555,6 +555,14 @@ class PortfolioApp {
         tableWrapper.appendChild(table);
         return tableWrapper;
 
+      case "contribution-graph": {
+        const eduFile = getFile("edu");
+        const tableSection = eduFile?.sections?.find(
+          (s) => s.type === "table" && s.headers?.[0] === "교육명",
+        );
+        return this.renderContributionGraph(tableSection?.rows || []);
+      }
+
       case "cards":
         const cardsDiv = document.createElement("div");
         cardsDiv.className = "card-container";
@@ -797,6 +805,341 @@ class PortfolioApp {
       default:
         return null;
     }
+  }
+
+  // "교육 이력" 표의 "기간" 문자열을 시작일/종료일로 변환한다.
+  // - "~"로 끝나면 종료일 없는 진행 중 구간 (예: "2026.11.23 ~")
+  // - "~"로 구간이 명시된 경우 그대로 사용 (예: "2022.03 ~ 04", "2021.12 ~ 2022.01")
+  // - 단일 날짜만 있으면 종료일은 추후 buildEduActivityMap에서 보정한다.
+  parseEduPeriod(periodStr) {
+    const str = (periodStr || "").trim();
+    const trailingOpen = /~\s*$/.test(str);
+    const parts = str
+      .replace(/~\s*$/, "")
+      .split("~")
+      .map((s) => s.trim())
+      .filter(Boolean);
+
+    const parseToken = (token) =>
+      token
+        .split(".")
+        .map((v) => parseInt(v, 10))
+        .filter((n) => !isNaN(n));
+
+    const startNums = parseToken(parts[0]);
+    const start = new Date(
+      startNums[0],
+      (startNums[1] || 1) - 1,
+      startNums[2] || 1,
+    );
+
+    if (trailingOpen || parts.length < 2) {
+      return { start, end: null };
+    }
+
+    const endNums = parseToken(parts[1]);
+    let endYear, endMonth, endDay;
+
+    if (endNums.length >= 2) {
+      endYear = endNums[0];
+      endMonth = endNums[1];
+      endDay = endNums.length >= 3 ? endNums[2] : null;
+    } else {
+      endYear = startNums[0];
+      endMonth = endNums[0];
+      endDay = null;
+    }
+
+    if (endDay === null) {
+      endDay = new Date(endYear, endMonth, 0).getDate(); // 해당 월 마지막 날
+    }
+
+    return { start, end: new Date(endYear, endMonth - 1, endDay) };
+  }
+
+  formatDateKey(d) {
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return `${y}-${m}-${day}`;
+  }
+
+  // 교육 이력 표(rows)로부터 일자별 학습 활동 맵을 만든다.
+  // 종료일이 명시되지 않은 단일 날짜 항목은 다음 교육 시작일과의 간격으로 보정한다:
+  // - 간격이 2주 미만이면 쉬지 않고 이어서 들은 것으로 보고 다음 시작일 전날까지 연속 처리
+  // - 간격이 2주 이상이면 시작일로부터 2주만 활동한 것으로 처리
+  // - 마지막 항목이면서 "진행 중" 상태이면 오늘까지 연장, 아니면 2주로 고정
+  // 인프런 항목은 위 추정 대신, portfolio.inflearnActivity(실제 "연간 학습" 히트맵 데이터)로
+  // 정확한 날짜의 학습량을 그대로 반영한다. 완료 과정으로 표에 기록되지 않은 학습일도 여기서 채워진다.
+  buildEduActivityMap(rows) {
+    const MS_PER_DAY = 86400000;
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    const entries = rows
+      .map((row) => {
+        const [name, org, , status] = row;
+        const period = row[2];
+        const parsed = this.parseEduPeriod(period);
+        return { name, org, status, start: parsed.start, end: parsed.end };
+      })
+      .sort((a, b) => a.start - b.start);
+
+    entries.forEach((entry, i) => {
+      if (entry.end) return;
+
+      const next = entries[i + 1];
+      const inProgress = (entry.status || "").includes("중");
+
+      if (!next) {
+        entry.end = inProgress
+          ? today
+          : new Date(entry.start.getTime() + 13 * MS_PER_DAY);
+        return;
+      }
+
+      const gapDays = Math.round((next.start - entry.start) / MS_PER_DAY);
+      if (gapDays < 14) {
+        entry.end = new Date(next.start.getTime() - MS_PER_DAY);
+        if (entry.end < entry.start) entry.end = new Date(entry.start);
+      } else {
+        entry.end = new Date(entry.start.getTime() + 13 * MS_PER_DAY);
+      }
+    });
+
+    const dayMap = new Map();
+    entries
+      .filter((entry) => entry.org !== "인프런")
+      .forEach((entry) => {
+        const end = entry.end < entry.start ? entry.start : entry.end;
+        let cur = new Date(entry.start);
+        while (cur <= end) {
+          const key = this.formatDateKey(cur);
+          if (!dayMap.has(key)) dayMap.set(key, { count: 0, names: [] });
+          const dayData = dayMap.get(key);
+          dayData.count += 1;
+          dayData.names.push(entry.name);
+          cur = new Date(cur.getTime() + MS_PER_DAY);
+        }
+      });
+
+    const inflearnActivity = portfolio.inflearnActivity || {};
+    let firstInflearnDate = null;
+    Object.entries(inflearnActivity).forEach(([dateKey, value]) => {
+      if (!value) return;
+      const level = value <= 5 ? 1 : value <= 10 ? 2 : value <= 20 ? 3 : 4;
+      if (!dayMap.has(dateKey)) dayMap.set(dateKey, { count: 0, names: [] });
+      const dayData = dayMap.get(dateKey);
+      dayData.count = Math.max(dayData.count, level);
+      dayData.names.push("인프런 학습");
+
+      const [y, m, d] = dateKey.split("-").map((v) => parseInt(v, 10));
+      const date = new Date(y, m - 1, d);
+      if (!firstInflearnDate || date < firstInflearnDate) {
+        firstInflearnDate = date;
+      }
+    });
+
+    let firstDate = entries.length ? entries[0].start : today;
+    if (firstInflearnDate && firstInflearnDate < firstDate) {
+      firstDate = firstInflearnDate;
+    }
+
+    return { dayMap, firstDate, lastDate: today };
+  }
+
+  // 주 단위(weeks)와 일자별 활동 맵으로 깃허브 스타일 달력 그리드 DOM을 만든다.
+  // 교육 이력 그래프의 "기본(여러 해 스크롤)" / "연도별" 뷰가 이 헬퍼를 공유한다.
+  buildWeeksGrid(weeks, dayMap) {
+    const topRow = document.createElement("div");
+    topRow.className = "contribution-top-row";
+
+    const dayLabelsCol = document.createElement("div");
+    dayLabelsCol.className = "contribution-day-labels";
+    const monthSpacer = document.createElement("div");
+    monthSpacer.className = "contribution-month-spacer";
+    dayLabelsCol.appendChild(monthSpacer);
+    ["", "Mon", "", "Wed", "", "Fri", ""].forEach((label) => {
+      const el = document.createElement("div");
+      el.className = "contribution-day-label";
+      el.textContent = label;
+      dayLabelsCol.appendChild(el);
+    });
+
+    const scrollArea = document.createElement("div");
+    scrollArea.className = "contribution-scroll";
+
+    const grid = document.createElement("div");
+    grid.className = "contribution-grid";
+
+    const monthRow = document.createElement("div");
+    monthRow.className = "contribution-month-row";
+
+    const weeksRow = document.createElement("div");
+    weeksRow.className = "contribution-weeks";
+
+    let lastLabel = "";
+    weeks.forEach((week) => {
+      const firstDay = week[0];
+      const label = `${String(firstDay.getFullYear()).slice(2)}.${String(
+        firstDay.getMonth() + 1,
+      ).padStart(2, "0")}`;
+      const monthCell = document.createElement("div");
+      monthCell.className = "contribution-month-label";
+      const monthStartsInWeek = week.some((d) => d.getDate() === 1);
+      if (monthStartsInWeek && label !== lastLabel) {
+        monthCell.textContent = label;
+        lastLabel = label;
+      }
+      monthRow.appendChild(monthCell);
+
+      const weekCol = document.createElement("div");
+      weekCol.className = "contribution-week";
+      week.forEach((day) => {
+        const key = this.formatDateKey(day);
+        const data = dayMap.get(key);
+        const count = data ? data.count : 0;
+        const level =
+          count === 0 ? 0 : count === 1 ? 1 : count === 2 ? 2 : count === 3 ? 3 : 4;
+
+        const cell = document.createElement("div");
+        cell.className = `contribution-day level-${level}`;
+
+        const dateLabel = `${day.getFullYear()}.${String(
+          day.getMonth() + 1,
+        ).padStart(2, "0")}.${String(day.getDate()).padStart(2, "0")}`;
+
+        if (count > 0) {
+          const names = [...new Set(data.names)];
+          const nameText =
+            names.length > 2
+              ? `${names.slice(0, 2).join(", ")} 외 ${names.length - 2}건`
+              : names.join(", ");
+          cell.title = `${dateLabel} · ${nameText}`;
+        } else {
+          cell.title = dateLabel;
+        }
+
+        weekCol.appendChild(cell);
+      });
+      weeksRow.appendChild(weekCol);
+    });
+
+    grid.appendChild(monthRow);
+    grid.appendChild(weeksRow);
+    scrollArea.appendChild(grid);
+
+    topRow.appendChild(dayLabelsCol);
+    topRow.appendChild(scrollArea);
+
+    return { topRow, scrollArea };
+  }
+
+  // 교육 이력을 깃허브 잔디(contribution graph) 스타일로, 연도별 탭과 함께 시각화한다.
+  renderContributionGraph(rows) {
+    const wrapper = document.createElement("div");
+    wrapper.className = "contribution-graph";
+
+    if (!rows || rows.length === 0) return wrapper;
+
+    const { dayMap, firstDate, lastDate } = this.buildEduActivityMap(rows);
+
+    const minYear = firstDate.getFullYear();
+    const maxYear = lastDate.getFullYear();
+    const years = [];
+    for (let y = maxYear; y >= minYear; y--) years.push(y);
+
+    const topArea = document.createElement("div");
+    topArea.className = "contribution-top-area";
+
+    const mainCol = document.createElement("div");
+    mainCol.className = "contribution-main";
+
+    const countLabel = document.createElement("div");
+    countLabel.className = "contribution-count-label";
+
+    const gridHolder = document.createElement("div");
+    gridHolder.className = "contribution-grid-holder";
+
+    mainCol.appendChild(countLabel);
+    mainCol.appendChild(gridHolder);
+
+    const yearCol = document.createElement("div");
+    yearCol.className = "contribution-year-col";
+
+    const yearButtons = new Map();
+    years.forEach((year) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "contribution-year-btn";
+      btn.textContent = year;
+      btn.addEventListener("click", () => selectYear(year));
+      yearCol.appendChild(btn);
+      yearButtons.set(year, btn);
+    });
+
+    const renderYear = (year) => {
+      gridHolder.innerHTML = "";
+
+      let activeDays = 0;
+      dayMap.forEach((data, key) => {
+        if (key.startsWith(`${year}-`) && data.count > 0) activeDays += 1;
+      });
+      countLabel.textContent = `${year}년 학습 활동 ${activeDays}일`;
+
+      const yearStart = new Date(year, 0, 1);
+      const yearEnd = new Date(year, 11, 31);
+      const gridStart = new Date(yearStart);
+      gridStart.setDate(gridStart.getDate() - gridStart.getDay());
+      const gridEnd = new Date(yearEnd);
+      gridEnd.setDate(gridEnd.getDate() + (6 - gridEnd.getDay()));
+
+      const weeks = [];
+      let cur = new Date(gridStart);
+      while (cur <= gridEnd) {
+        const week = [];
+        for (let i = 0; i < 7; i++) {
+          week.push(new Date(cur));
+          cur.setDate(cur.getDate() + 1);
+        }
+        weeks.push(week);
+      }
+
+      const { topRow } = this.buildWeeksGrid(weeks, dayMap);
+      gridHolder.appendChild(topRow);
+    };
+
+    const selectYear = (year) => {
+      yearButtons.forEach((btn, y) => {
+        btn.classList.toggle("active", y === year);
+      });
+      renderYear(year);
+    };
+
+    selectYear(maxYear);
+
+    // 범례는 연도 탭 높이와 무관하게 캘린더 바로 아래 붙어야 하므로
+    // wrapper가 아닌 mainCol(캘린더와 같은 컬럼) 안에 넣는다.
+    const legend = document.createElement("div");
+    legend.className = "contribution-legend";
+    const lessLabel = document.createElement("span");
+    lessLabel.textContent = "적음";
+    legend.appendChild(lessLabel);
+    for (let i = 0; i <= 4; i++) {
+      const sq = document.createElement("div");
+      sq.className = `contribution-day level-${i}`;
+      legend.appendChild(sq);
+    }
+    const moreLabel = document.createElement("span");
+    moreLabel.textContent = "많음";
+    legend.appendChild(moreLabel);
+    mainCol.appendChild(legend);
+
+    topArea.appendChild(mainCol);
+    topArea.appendChild(yearCol);
+    wrapper.appendChild(topArea);
+
+    return wrapper;
   }
 
   renderCode(file) {
