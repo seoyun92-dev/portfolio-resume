@@ -457,7 +457,18 @@ class PortfolioApp {
         row.className = `year-dev-outcome is-${kind}`;
         const label = document.createElement("span");
         label.className = "year-dev-outcome-label";
-        label.textContent = outcome[1];
+        if (kind === "tech") {
+          label.textContent = outcome[1];
+        } else {
+          // 문·한·달 / 제·일·점이 세로로 맞도록 글자를 나눠 양 끝에 붙인다
+          label.setAttribute("aria-label", outcome[1]);
+          [...outcome[1].replace(/\s/g, "")].forEach((ch) => {
+            const c = document.createElement("span");
+            c.setAttribute("aria-hidden", "true");
+            c.textContent = ch;
+            label.appendChild(c);
+          });
+        }
         const text = document.createElement("span");
         text.className = "year-dev-outcome-text";
         this.appendRichText(text, outcome[2]);
@@ -474,7 +485,14 @@ class PortfolioApp {
           return;
         }
 
-        currentItem.appendChild(row);
+        // 문제·한 일·달라진 점은 한 상자(요약 묶음)로 모은다
+        let summary = currentItem.lastElementChild;
+        if (!summary || !summary.classList.contains("year-dev-summary")) {
+          summary = document.createElement("div");
+          summary.className = "year-dev-summary";
+          currentItem.appendChild(summary);
+        }
+        summary.appendChild(row);
         return;
       }
 

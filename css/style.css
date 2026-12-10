@@ -18,6 +18,8 @@
   --color-highlight-text: #ffffff;
   --color-tag-bg: #26323d;
   --color-tag-text: #9cc9f5;
+  --color-summary-bg: rgba(55, 148, 255, 0.07);
+  --color-summary-border: transparent;
   --font-family:
     -apple-system, BlinkMacSystemFont, "Segoe UI", "Roboto", "Noto Sans",
     sans-serif;
@@ -41,6 +43,8 @@
   --color-highlight-text: #111111;
   --color-tag-bg: #e3effb;
   --color-tag-text: #0a5aa8;
+  --color-summary-bg: #e8f1fb;
+  --color-summary-border: #d0e1f3;
 }
 
 /* ============================================================================
@@ -802,37 +806,66 @@ body {
   left: 2px;
 }
 
-/* 항목별 성과 (문제 · 한 일 · 달라진 점)와 사용 기술 */
+/* 항목별 성과 요약 묶음: 문제 · 한 일 · 달라진 점을 연한 상자 하나로 */
+.year-dev-summary {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  column-gap: 12px;
+  row-gap: 4px;
+  margin-top: 8px;
+  padding: 10px 14px;
+  border-radius: 6px;
+  background: var(--color-summary-bg);
+  border: 1px solid var(--color-summary-border);
+}
+
+/* 라벨·글이 상자의 두 칸(라벨 열 / 글 열)에 각각 들어가 줄이 맞도록 */
+.year-dev-summary .year-dev-outcome {
+  display: contents;
+}
+
 .year-dev-outcome {
   display: flex;
   align-items: baseline;
   gap: 8px;
-  margin-top: 6px;
   font-size: 14px;
   line-height: 1.6;
-  color: var(--color-text-secondary);
+  color: var(--color-text-primary);
 }
 
 .year-dev-outcome-label {
   flex-shrink: 0;
-  min-width: 62px;
-  text-align: center;
-  padding: 0 6px;
-  border-radius: 3px;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
-  background: var(--color-bg-tertiary);
+  line-height: 1.6;
   color: var(--color-text-secondary);
 }
 
-/* 달라진 점: 진한 글씨 + 파란 라벨 */
-.year-dev-outcome.is-result {
+/* 요약 상자 라벨: 가장 긴 "달라진점" 너비(4글자)에 맞춰 첫 글자·끝 글자 세로 라인 정렬 */
+.year-dev-summary .year-dev-outcome-label {
+  display: flex;
+  justify-content: space-between;
+  width: 4em;
+}
+
+.year-dev-outcome-text {
+  font-size: 14px;
+  line-height: 1.6;
   color: var(--color-text-primary);
 }
 
+/* 달라진 점: 라벨은 파랑, 글은 굵게 */
 .year-dev-outcome.is-result .year-dev-outcome-label {
-  background: var(--color-tag-bg);
-  color: var(--color-tag-text);
+  color: var(--color-accent);
+}
+
+.year-dev-outcome.is-result .year-dev-outcome-text {
+  font-weight: 600;
+}
+
+/* 사용 기술 줄 (상자 밖) */
+.year-dev-outcome.is-tech .year-dev-outcome-text {
+  color: var(--color-text-secondary);
 }
 
 /* 사용 기술: 그해 전체 기술이라 업무 항목과 선으로 구분해 카드 맨 아래에 */
@@ -1522,15 +1555,25 @@ body {
     max-width: calc(100vw - 20px);
   }
 
-  /* 좁은 화면에서는 성과 라벨을 글 위로 올려 글이 좁게 눌리지 않게 한다 */
-  .year-dev-outcome {
+  /* 좁은 화면에서는 요약 상자를 한 칸으로: 라벨이 글 위로 */
+  .year-dev-summary {
+    display: block;
+    padding: 10px 12px;
+  }
+
+  .year-dev-summary .year-dev-outcome {
+    display: flex;
     flex-direction: column;
-    gap: 2px;
+    gap: 0;
+  }
+
+  .year-dev-summary .year-dev-outcome + .year-dev-outcome {
     margin-top: 8px;
   }
 
-  .year-dev-outcome-label {
-    min-width: 0;
+  .year-dev-outcome.is-tech {
+    flex-direction: column;
+    gap: 2px;
   }
 
   /* 좁은 화면에서는 상태바가 두 줄로 깨지지 않게 부가 정보만 숨긴다 */
