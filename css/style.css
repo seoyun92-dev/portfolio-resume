@@ -802,6 +802,46 @@ body {
   left: 2px;
 }
 
+/* 항목별 성과 (문제 · 한 일 · 달라진 점)와 사용 기술 */
+.year-dev-outcome {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-top: 6px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--color-text-secondary);
+}
+
+.year-dev-outcome-label {
+  flex-shrink: 0;
+  min-width: 62px;
+  text-align: center;
+  padding: 0 6px;
+  border-radius: 3px;
+  font-size: 12px;
+  font-weight: 600;
+  background: var(--color-bg-tertiary);
+  color: var(--color-text-secondary);
+}
+
+/* 달라진 점: 진한 글씨 + 파란 라벨 */
+.year-dev-outcome.is-result {
+  color: var(--color-text-primary);
+}
+
+.year-dev-outcome.is-result .year-dev-outcome-label {
+  background: var(--color-tag-bg);
+  color: var(--color-tag-text);
+}
+
+/* 사용 기술: 그해 전체 기술이라 업무 항목과 선으로 구분해 카드 맨 아래에 */
+.year-dev-tech {
+  margin-top: 4px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--color-border);
+}
+
 /* "(React, C#, ...)"처럼 앞 줄에 이어지는 줄은 점 없이 */
 .year-dev-detail.is-continued::before {
   content: none;
@@ -1480,6 +1520,17 @@ body {
 
   .toast {
     max-width: calc(100vw - 20px);
+  }
+
+  /* 좁은 화면에서는 성과 라벨을 글 위로 올려 글이 좁게 눌리지 않게 한다 */
+  .year-dev-outcome {
+    flex-direction: column;
+    gap: 2px;
+    margin-top: 8px;
+  }
+
+  .year-dev-outcome-label {
+    min-width: 0;
   }
 
   /* 좁은 화면에서는 상태바가 두 줄로 깨지지 않게 부가 정보만 숨긴다 */

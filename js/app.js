@@ -443,6 +443,41 @@ class PortfolioApp {
       const trimmed = rawLine.replace(/^[\s ]+/, "");
       if (!trimmed) return;
 
+      // 항목별 성과와 사용 기술: "문제: …", "한 일: …", "달라진 점: …", "사용 기술: …"
+      const outcome = trimmed.match(/^(문제|한 일|달라진 점|사용 기술):\s*(.+)$/);
+      if (outcome) {
+        if (!currentItem) currentItem = ensureItem();
+        const kind = {
+          문제: "problem",
+          "한 일": "did",
+          "달라진 점": "result",
+          "사용 기술": "tech",
+        }[outcome[1]];
+        const row = document.createElement("div");
+        row.className = `year-dev-outcome is-${kind}`;
+        const label = document.createElement("span");
+        label.className = "year-dev-outcome-label";
+        label.textContent = outcome[1];
+        const text = document.createElement("span");
+        text.className = "year-dev-outcome-text";
+        this.appendRichText(text, outcome[2]);
+        row.appendChild(label);
+        row.appendChild(text);
+
+        // 사용 기술은 특정 업무가 아니라 그해 전체에 해당하므로 따로 묶는다
+        if (kind === "tech") {
+          const techItem = document.createElement("div");
+          techItem.className = "year-dev-item year-dev-tech";
+          techItem.appendChild(row);
+          list.appendChild(techItem);
+          currentItem = techItem;
+          return;
+        }
+
+        currentItem.appendChild(row);
+        return;
+      }
+
       if (trimmed.startsWith("- ")) {
         currentItem = ensureItem();
         const title = document.createElement("div");
