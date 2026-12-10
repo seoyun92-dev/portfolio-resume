@@ -20,6 +20,11 @@
   --color-tag-text: #9cc9f5;
   --color-summary-bg: rgba(55, 148, 255, 0.07);
   --color-summary-border: transparent;
+  --color-grass-1: #0e4429;
+  --color-grass-2: #006d32;
+  --color-grass-3: #26a641;
+  --color-grass-4: #39d353;
+  --color-employment: rgba(55, 148, 255, 0.45);
   --font-family:
     -apple-system, BlinkMacSystemFont, "Segoe UI", "Roboto", "Noto Sans",
     sans-serif;
@@ -45,6 +50,11 @@
   --color-tag-text: #0a5aa8;
   --color-summary-bg: #e8f1fb;
   --color-summary-border: #d0e1f3;
+  --color-grass-1: #9be9a8;
+  --color-grass-2: #40c463;
+  --color-grass-3: #30a14e;
+  --color-grass-4: #216e39;
+  --color-employment: rgba(10, 90, 168, 0.35);
 }
 
 /* ============================================================================
@@ -959,20 +969,17 @@ body {
 }
 
 .contribution-top-area {
+  /* 연도 탭을 오른쪽 세로가 아니라 위쪽 가로로 두어 PC에서 1년치 잔디가
+     스크롤 없이 한 번에 보이게 한다 */
   display: flex;
-  align-items: flex-start;
-  justify-content: center;
-  gap: 16px;
+  flex-direction: column-reverse;
+  align-items: stretch;
+  gap: 14px;
 }
 
 .contribution-main {
-  /* 기본적으로는 내용(캘린더) 너비만큼만 차지해서 justify-content: center가 카드 안에서
-     캘린더+연도 탭 묶음을 가운데로 보내도록 한다. 다만 카드 폭이 캘린더보다 좁아지면
-     (연도 탭과 나란히 있는 좁은 화면 구간) shrink를 허용해 .contribution-scroll이
-     자체적으로 가로 스크롤하도록 한다 — 넘쳐서 잘리는 대신 스크롤되게. 의도치 않은
-     스크롤바 유발 요인(달 레이블 텍스트가 칸 밖으로 흘러나오는 것)은
-     .contribution-grid의 padding-right로 별도 처리했다. */
-  flex: 0 1 auto;
+  /* 카드 폭이 1년치 잔디보다 좁으면(모바일) 안쪽 .contribution-scroll이 가로 스크롤한다 */
+  width: 100%;
   min-width: 0;
 }
 
@@ -985,7 +992,7 @@ body {
 
 .contribution-year-col {
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
   gap: 6px;
   flex-shrink: 0;
 }
@@ -1054,7 +1061,7 @@ body {
   flex-direction: column;
   /* 마지막 달 레이블 텍스트가 좁은 칸 밖으로 흘러나와(overflow: visible) 그리드 우측
      경계를 살짝 넘기는 경우가 있어, 그만큼의 여유를 둬서 불필요한 가로 스크롤을 막는다. */
-  padding-right: 14px;
+  padding-right: 6px;
 }
 
 .contribution-month-row {
@@ -1093,23 +1100,85 @@ body {
 }
 
 .contribution-day.level-1 {
-  background: #9be9a8;
-  border-color: rgba(27, 31, 35, 0.06);
+  background: var(--color-grass-1);
+  border-color: transparent;
 }
 
 .contribution-day.level-2 {
-  background: #40c463;
-  border-color: rgba(27, 31, 35, 0.06);
+  background: var(--color-grass-2);
+  border-color: transparent;
 }
 
 .contribution-day.level-3 {
-  background: #30a14e;
-  border-color: rgba(27, 31, 35, 0.06);
+  background: var(--color-grass-3);
+  border-color: transparent;
 }
 
 .contribution-day.level-4 {
-  background: #216e39;
-  border-color: rgba(27, 31, 35, 0.06);
+  background: var(--color-grass-4);
+  border-color: transparent;
+}
+
+/* 선택한 연도 밖의 날짜는 자리만 차지하고 보이지 않게 */
+.contribution-day.is-outside {
+  visibility: hidden;
+}
+
+/* 재직 기간 띠 */
+.contribution-employment-row {
+  display: flex;
+  height: 24px;
+  margin-top: 6px;
+}
+
+.contribution-employment-cell {
+  position: relative;
+  width: 13px; /* 칸 11px + 간격 2px을 이어 붙여 하나의 막대로 보이게 */
+  height: 5px;
+  flex-shrink: 0;
+}
+
+.contribution-employment-cell.is-on {
+  background: var(--color-employment);
+}
+
+.contribution-employment-cell.is-start {
+  border-radius: 3px 0 0 3px;
+}
+
+.contribution-employment-cell.is-end {
+  width: 11px;
+  margin-right: 2px;
+  border-radius: 0 3px 3px 0;
+}
+
+.contribution-employment-cell.is-start.is-end {
+  border-radius: 3px;
+}
+
+.contribution-employment-label {
+  position: absolute;
+  top: 8px;
+  left: 0;
+  font-size: 10px;
+  line-height: 14px;
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+}
+
+.contribution-legend-employment {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 12px;
+}
+
+.contribution-legend-employment::before {
+  content: "";
+  width: 16px;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--color-employment);
 }
 
 .contribution-legend {

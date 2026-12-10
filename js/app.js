@@ -1021,6 +1021,20 @@ class PortfolioApp {
       }
     });
 
+    // 실습·프로젝트 커밋: 강의를 듣지 않은 날에도 공부한 기록이 잔디에 남도록 합친다
+    const commitActivity = portfolio.commitActivity || {};
+    Object.entries(commitActivity).forEach(([dateKey, repos]) => {
+      const total = Object.values(repos).reduce((sum, n) => sum + n, 0);
+      if (!total) return;
+      const level = total <= 2 ? 1 : total <= 5 ? 2 : total <= 10 ? 3 : 4;
+      if (!dayMap.has(dateKey)) dayMap.set(dateKey, { count: 0, names: [] });
+      const dayData = dayMap.get(dateKey);
+      dayData.count = Math.max(dayData.count, level);
+      Object.entries(repos).forEach(([repo, n]) => {
+        dayData.names.push(`${repo} 커밋 ${n}개`);
+      });
+    });
+
     let firstDate = entries.length ? entries[0].start : today;
     if (firstInflearnDate && firstInflearnDate < firstDate) {
       firstDate = firstInflearnDate;
@@ -1029,9 +1043,32 @@ class PortfolioApp {
     return { dayMap, firstDate, lastDate: today };
   }
 
+  // 경력 파일의 회사정보 표(회사명·재직기간)에서 재직 기간을 모은다.
+  // 잔디의 빈칸이 쉰 기간이 아니라 회사에 다니던 기간임을 보여 주는 데 쓴다.
+  getEmploymentPeriods() {
+    const periods = [];
+    Object.values(portfolio.files || {}).forEach((file) => {
+      (file.sections || []).forEach((section) => {
+        if (section.type !== "table" || !section.rows) return;
+        const row = (label) => section.rows.find((r) => r[0] === label);
+        const company = row("회사명");
+        const range = row("재직기간");
+        if (!company || !range) return;
+        const m = range[1].match(/(\d{4})\.(\d{2})\s*~\s*(\d{4})\.(\d{2})/);
+        if (!m) return;
+        periods.push({
+          name: company[1].replace(/\(주\)/g, "").split(" ")[0],
+          start: new Date(+m[1], +m[2] - 1, 1),
+          end: new Date(+m[3], +m[4], 0), // 끝 달의 마지막 날
+        });
+      });
+    });
+    return periods;
+  }
+
   // 주 단위(weeks)와 일자별 활동 맵으로 깃허브 스타일 달력 그리드 DOM을 만든다.
   // 교육 이력 그래프의 "기본(여러 해 스크롤)" / "연도별" 뷰가 이 헬퍼를 공유한다.
-  buildWeeksGrid(weeks, dayMap) {
+  buildWeeksGrid(weeks, dayMap, year, employments = []) {
     const topRow = document.createElement("div");
     topRow.className = "contribution-top-row";
 
@@ -1059,18 +1096,16 @@ class PortfolioApp {
     const weeksRow = document.createElement("div");
     weeksRow.className = "contribution-weeks";
 
-    let lastLabel = "";
     weeks.forEach((week) => {
-      const firstDay = week[0];
-      const label = `${String(firstDay.getFullYear()).slice(2)}.${String(
-        firstDay.getMonth() + 1,
-      ).padStart(2, "0")}`;
+      // 그 주에 1일이 있으면 그 달을 표시한다 (주의 첫날 기준으로 잡으면
+      // 지난달로 표시되거나 달이 빠지는 문제가 있었다)
       const monthCell = document.createElement("div");
       monthCell.className = "contribution-month-label";
-      const monthStartsInWeek = week.some((d) => d.getDate() === 1);
-      if (monthStartsInWeek && label !== lastLabel) {
-        monthCell.textContent = label;
-        lastLabel = label;
+      const firstOfMonth = week.find(
+        (d) => d.getDate() === 1 && (year === undefined || d.getFullYear() === year),
+      );
+      if (firstOfMonth) {
+        monthCell.textContent = `${firstOfMonth.getMonth() + 1}월`;
       }
       monthRow.appendChild(monthCell);
 
@@ -1085,6 +1120,10 @@ class PortfolioApp {
 
         const cell = document.createElement("div");
         cell.className = `contribution-day level-${level}`;
+        // 선택한 연도 밖의 날짜(첫 주·마지막 주 앞뒤)는 칸 자리만 두고 숨긴다
+        if (year !== undefined && day.getFullYear() !== year) {
+          cell.classList.add("is-outside");
+        }
 
         const dateLabel = `${day.getFullYear()}.${String(
           day.getMonth() + 1,
@@ -1098,7 +1137,8 @@ class PortfolioApp {
               : names.join(", ");
           cell.title = `${dateLabel} · ${nameText}`;
         } else {
-          cell.title = dateLabel;
+          const emp = employments.find((e) => day >= e.start && day <= e.end);
+          cell.title = emp ? `${dateLabel} · ${emp.name} 재직 중` : dateLabel;
         }
 
         weekCol.appendChild(cell);
@@ -1108,6 +1148,39 @@ class PortfolioApp {
 
     grid.appendChild(monthRow);
     grid.appendChild(weeksRow);
+
+    // 재직 기간 띠: 회사에 다니던 주 아래에 막대와 회사명을 표시한다
+    const weekEmp = weeks.map((week) =>
+      employments.find((e) =>
+        week.some(
+          (d) =>
+            (year === undefined || d.getFullYear() === year) &&
+            d >= e.start &&
+            d <= e.end,
+        ),
+      ),
+    );
+    if (weekEmp.some(Boolean)) {
+      const empRow = document.createElement("div");
+      empRow.className = "contribution-employment-row";
+      weekEmp.forEach((emp, i) => {
+        const cell = document.createElement("div");
+        cell.className = "contribution-employment-cell";
+        if (emp) {
+          cell.classList.add("is-on");
+          if (weekEmp[i - 1] !== emp) {
+            cell.classList.add("is-start");
+            const label = document.createElement("span");
+            label.className = "contribution-employment-label";
+            label.textContent = `${emp.name} 재직`;
+            cell.appendChild(label);
+          }
+          if (weekEmp[i + 1] !== emp) cell.classList.add("is-end");
+        }
+        empRow.appendChild(cell);
+      });
+      grid.appendChild(empRow);
+    }
     scrollArea.appendChild(grid);
 
     topRow.appendChild(dayLabelsCol);
@@ -1124,6 +1197,7 @@ class PortfolioApp {
     if (!rows || rows.length === 0) return wrapper;
 
     const { dayMap, firstDate, lastDate } = this.buildEduActivityMap(rows);
+    const employments = this.getEmploymentPeriods();
 
     const minYear = firstDate.getFullYear();
     const maxYear = lastDate.getFullYear();
@@ -1186,8 +1260,29 @@ class PortfolioApp {
         weeks.push(week);
       }
 
-      const { topRow } = this.buildWeeksGrid(weeks, dayMap);
+      const { topRow, scrollArea } = this.buildWeeksGrid(
+        weeks,
+        dayMap,
+        year,
+        employments,
+      );
       gridHolder.appendChild(topRow);
+
+      // 좁은 화면에서 가로 스크롤이 생기면 올해는 오늘이, 지난 해는 연말이 보이게 한다
+      requestAnimationFrame(() => {
+        // 오른쪽 여백(padding) 정도만 넘치는 경우는 스크롤하지 않는다
+        if (scrollArea.scrollWidth - scrollArea.clientWidth <= 20) return;
+        const today = new Date();
+        const target =
+          year === today.getFullYear()
+            ? Math.floor((today - gridStart) / (7 * 24 * 60 * 60 * 1000))
+            : weeks.length;
+        const weekWidth = 13;
+        scrollArea.scrollLeft = Math.max(
+          0,
+          (target + 1) * weekWidth - scrollArea.clientWidth + weekWidth * 2,
+        );
+      });
     };
 
     const selectYear = (year) => {
@@ -1214,6 +1309,12 @@ class PortfolioApp {
     const moreLabel = document.createElement("span");
     moreLabel.textContent = "많음";
     legend.appendChild(moreLabel);
+    if (employments.length) {
+      const empKey = document.createElement("span");
+      empKey.className = "contribution-legend-employment";
+      empKey.textContent = "재직 기간";
+      legend.appendChild(empKey);
+    }
     mainCol.appendChild(legend);
 
     topArea.appendChild(mainCol);
