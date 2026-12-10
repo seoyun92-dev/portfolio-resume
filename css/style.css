@@ -1665,3 +1665,106 @@ body {
 
 }
 
+
+/* 시작하기 핵심 요약: 통계 3칸 + 연도별 대표 성과 */
+.summary-box {
+  margin: 20px 0 24px;
+  padding: 18px 20px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-bg-secondary);
+}
+
+.summary-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+
+.summary-stat {
+  padding: 12px 14px;
+  border-radius: 6px;
+  background: var(--color-summary-bg);
+  border: 1px solid var(--color-summary-border);
+}
+
+.summary-stat-label {
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+
+.summary-stat-value {
+  margin-top: 2px;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+
+.summary-stat-sub {
+  font-size: 12.5px;
+  color: var(--color-text-secondary);
+}
+
+.summary-title {
+  margin: 18px 0 6px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+
+.content-view ul.summary-highlights {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* 성과 줄: 왼쪽 시작선을 제목과 맞추고, hover 배경만 바깥으로 살짝 넓힌다 */
+.content-view .summary-highlights li {
+  display: flex;
+  gap: 12px;
+  align-items: baseline;
+  margin: 0 -8px;
+  padding: 6px 8px;
+  border-radius: 4px;
+  font-size: 14.5px;
+  line-height: 1.6;
+}
+
+.summary-highlights li.is-link {
+  cursor: pointer;
+}
+
+.summary-highlights li.is-link:hover {
+  background: var(--color-bg-tertiary);
+}
+
+.summary-year {
+  flex-shrink: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--color-accent);
+}
+
+@media (max-width: 480px) {
+  .summary-box {
+    padding: 14px;
+  }
+
+  .summary-stats {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .summary-stat {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 10px 12px;
+  }
+
+  .summary-stat-value {
+    margin-top: 0;
+    font-size: 16px;
+  }
+}

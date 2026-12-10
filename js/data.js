@@ -42,8 +42,48 @@ const portfolio = {
         },
         {
           type: "paragraph",
-          content: `안녕하세요! 프론트엔드와 백엔드를 아우르며 더 나은 결과를 고민하는 개발자 서윤입니다.
+          content: `안녕하세요! 프론트엔드를 중심으로 서버까지 다루며 더 나은 결과를 고민하는 개발자 서윤입니다.
             아래 카드에서 원하시는 항목부터 편하게 둘러보세요.`,
+        },
+        {
+          type: "summary",
+          stats: [
+            {
+              label: "경력",
+              value: "6년 6개월",
+              sub: "개발 4년 · IT 업계 2년 6개월",
+            },
+            { label: "주 기술", value: "React · Vue.js", sub: "Java · Spring" },
+            { label: "지향", value: "프론트엔드 중심", sub: "서버까지 이어서" },
+          ],
+          title: "한눈에 보는 연도별 대표 성과",
+          highlights: [
+            {
+              year: "2026",
+              text: "제안서 작성을 전담하고 AI 챗봇 프로토타입을 차별화 요소로 제시해 ==제안 수주 성공==",
+              fileId: "career_a",
+            },
+            {
+              year: "2025",
+              text: "신규 메뉴 체계 정비로 ==사용자 접근성을 개선==하고, 제안서·통합테스트 품질 관리를 지원",
+              fileId: "career_a",
+            },
+            {
+              year: "2024",
+              text: "==챗봇 UI와 빅데이터 시각화 대시보드==를 구현하고, React 개발 가이드로 팀 내 프론트엔드 기술을 공유",
+              fileId: "career_a",
+            },
+            {
+              year: "2023",
+              text: "입력·검증 로직 개선으로 ==데이터 정합성 확보== 및 입력 오류 사전 차단",
+              fileId: "career_a",
+            },
+            {
+              year: "2022",
+              text: "사내 연구과제의 React 개발을 단독으로 맡아 ==React 전환 가능성을 입증==하고, 회사 홈페이지를 반응형으로 구축",
+              fileId: "career_a",
+            },
+          ],
         },
         {
           type: "cards",
@@ -72,7 +112,7 @@ const portfolio = {
             },
             {
               title: "연락처",
-              description: "이메일",
+              description: "이메일, GitHub, 블로그",
               fileId: "contact",
             },
             {

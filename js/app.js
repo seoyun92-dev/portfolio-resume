@@ -650,6 +650,59 @@ class PortfolioApp {
         return this.renderContributionGraph(tableSection?.rows || []);
       }
 
+      // 시작하기 핵심 요약: 통계 칸 + 연도별 대표 성과(누르면 해당 경력 파일로 이동)
+      case "summary": {
+        const box = document.createElement("div");
+        box.className = "summary-box";
+
+        const stats = document.createElement("div");
+        stats.className = "summary-stats";
+        (section.stats || []).forEach((stat) => {
+          const el = document.createElement("div");
+          el.className = "summary-stat";
+          [
+            ["summary-stat-label", stat.label],
+            ["summary-stat-value", stat.value],
+            ["summary-stat-sub", stat.sub || ""],
+          ].forEach(([cls, text]) => {
+            const part = document.createElement("div");
+            part.className = cls;
+            part.textContent = text;
+            el.appendChild(part);
+          });
+          stats.appendChild(el);
+        });
+        box.appendChild(stats);
+
+        if (section.highlights?.length) {
+          const title = document.createElement("div");
+          title.className = "summary-title";
+          title.textContent = section.title || "";
+          box.appendChild(title);
+
+          const ul = document.createElement("ul");
+          ul.className = "summary-highlights";
+          section.highlights.forEach((h) => {
+            const li = document.createElement("li");
+            const year = document.createElement("span");
+            year.className = "summary-year";
+            year.textContent = h.year;
+            const text = document.createElement("span");
+            text.className = "summary-text";
+            this.appendRichText(text, h.text);
+            li.appendChild(year);
+            li.appendChild(text);
+            if (h.fileId) {
+              li.classList.add("is-link");
+              li.addEventListener("click", () => this.openFile(h.fileId));
+            }
+            ul.appendChild(li);
+          });
+          box.appendChild(ul);
+        }
+        return box;
+      }
+
       case "cards":
         const cardsDiv = document.createElement("div");
         cardsDiv.className = "card-container";
