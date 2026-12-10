@@ -612,6 +612,8 @@ class PortfolioApp {
         const isKeyValue =
           section.headers?.[0] === "항목" && section.headers?.[1] === "내용";
         if (isKeyValue) table.classList.add("kv-table");
+        // 3칸 이상 목록형 표(학력·교육 이력)는 모바일에서 행마다 카드처럼 쌓아 보여 준다
+        else if ((section.headers?.length || 0) >= 3) table.classList.add("stack-table");
 
         if (section.headers && !isKeyValue) {
           const thead = document.createElement("thead");
@@ -631,6 +633,7 @@ class PortfolioApp {
             const tr = document.createElement("tr");
             row.forEach((cell) => {
               const td = document.createElement("td");
+              if (cell === "-") td.classList.add("is-empty");
               this.appendRichText(td, cell);
               tr.appendChild(td);
             });

@@ -225,7 +225,8 @@
 @media (max-width: 480px) {
   .companion-widget-panel,
   .companion-widget-hint {
-    width: calc(100vw - 32px);
+    width: max-content; /* 글자 길이만큼만: 왼쪽 빈 여백 없이 */
+    max-width: calc(100vw - 32px);
     right: 16px;
     bottom: 100px;
   }
