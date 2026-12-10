@@ -14,6 +14,10 @@
   --color-tab-inactive: #2d2d2d;
   --color-selection: #264f78;
   --color-scrollbar: #464647;
+  --color-highlight: rgba(255, 210, 0, 0.3);
+  --color-highlight-text: #ffffff;
+  --color-tag-bg: #26323d;
+  --color-tag-text: #9cc9f5;
   --font-family:
     -apple-system, BlinkMacSystemFont, "Segoe UI", "Roboto", "Noto Sans",
     sans-serif;
@@ -33,6 +37,10 @@
   --color-tab-inactive: #f3f3f3;
   --color-selection: #add6ff;
   --color-scrollbar: #c0c0c0;
+  --color-highlight: rgba(255, 221, 0, 0.55);
+  --color-highlight-text: #111111;
+  --color-tag-bg: #e3effb;
+  --color-tag-text: #0a5aa8;
 }
 
 /* ============================================================================
@@ -401,7 +409,27 @@ body {
 
 /* 콘텐츠 렌더링 */
 .content-view {
-  /* line-height: 1.6; */
+  /* 한 줄이 너무 길면 읽기 힘들어서 본문 폭을 제한한다 (한 줄 40~50자) */
+  max-width: 760px;
+  font-size: 15px;
+  line-height: 1.7;
+}
+
+/* 형광펜: data.js에서 ==강조==로 표시한 부분 */
+.content-view mark.hl {
+  background: linear-gradient(
+    transparent 42%,
+    var(--color-highlight) 42%,
+    var(--color-highlight) 96%,
+    transparent 96%
+  );
+  color: var(--color-highlight-text);
+  font-weight: 600;
+  padding: 0 3px;
+  margin: 0 -1px;
+  border-radius: 2px;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
 }
 
 .content-view h1 {
@@ -412,9 +440,9 @@ body {
 }
 
 .content-view h2 {
-  font-size: 22px;
+  font-size: 20px;
   font-weight: 600;
-  margin: 18px 0 12px 0;
+  margin: 36px 0 14px 0;
   color: var(--color-text-primary);
   border-bottom: 1px solid var(--color-border);
   padding-bottom: 8px;
@@ -478,7 +506,8 @@ body {
 }
 
 .detail-list-detail {
-  font-size: 13px;
+  font-size: 14px;
+  line-height: 1.65;
   color: var(--color-text-secondary);
   white-space: pre-line;
 }
@@ -585,10 +614,10 @@ body {
 }
 
 .card-desc {
-  font-size: 12px;
+  font-size: 13px;
+  line-height: 1.5;
   color: var(--color-text-secondary);
   white-space: pre-line;
-  text-align: right;
 }
 
 .tag-container {
@@ -600,8 +629,8 @@ body {
 
 .tag {
   display: inline-block;
-  background: var(--color-accent);
-  color: white;
+  background: var(--color-tag-bg);
+  color: var(--color-tag-text);
   padding: 3px 8px;
   border-radius: 3px;
   font-size: 12px;
@@ -654,7 +683,7 @@ body {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 10px 12px;
+  padding: 14px 16px;
   background: transparent;
   border: none;
   cursor: pointer;
@@ -675,6 +704,8 @@ body {
 .year-card-arrow {
   display: inline-block;
   flex-shrink: 0;
+  width: 12px; /* 본문 시작선을 연도와 맞추려고 폭을 고정 (16 + 12 + 10 = 38px) */
+  text-align: center;
   font-size: 11px;
   color: var(--color-text-secondary);
   transition: transform 0.2s ease;
@@ -686,13 +717,15 @@ body {
 
 .year-card-year {
   flex-shrink: 0;
-  font-weight: 600;
+  font-size: 17px;
+  font-weight: 700;
   color: var(--color-accent);
 }
 
 .year-card-title {
   flex: 1;
-  font-weight: 500;
+  font-size: 16px;
+  font-weight: 600;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -714,52 +747,64 @@ body {
 }
 
 .year-card-item.expanded .year-card-body {
-  max-height: 800px;
-  padding: 0 12px 12px;
+  max-height: 2000px;
+  padding: 0 16px 18px 38px; /* 연도 글자와 같은 시작선 */
 }
 
-.year-card-body dl {
-  margin: 0;
+/* 성과: 카드 맨 위에 강조선과 함께 */
+.content-view .year-result {
+  margin: 0 0 16px 0;
+  padding-left: 12px;
+  border-left: 3px solid var(--color-accent);
+  font-size: 15px;
+  line-height: 1.6;
+  white-space: normal;
 }
 
-.year-card-body dt {
-  font-size: 12px;
-  font-weight: 600;
+/* 메모: 있을 때만, 작게 */
+.content-view .year-memo {
+  margin: 14px 0 0 0;
+  font-size: 13px;
   color: var(--color-text-secondary);
-  margin-top: 8px;
 }
 
-.year-card-body dt:first-child {
-  margin-top: 0;
-}
-
-.year-card-body dd {
-  margin: 2px 0 0 0;
-  white-space: pre-line;
+.content-view .year-memo::before {
+  content: "메모 · ";
 }
 
 /* 개발 내용: "- 상위 항목" / "  : 세부 설명" 구조를 제목·상세로 구분해 보여준다 */
 .year-dev-list {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-}
-
-.year-dev-item {
-  padding-left: 12px;
-  border-left: 2px solid var(--color-border);
+  gap: 14px;
 }
 
 .year-dev-title {
-  font-weight: 700;
+  font-weight: 600;
+  line-height: 1.5;
   color: var(--color-text-primary);
 }
 
+/* 세부 설명: 작고 흐린 글씨 대신, 읽히는 크기의 목록으로 */
 .year-dev-detail {
-  margin-top: 2px;
-  font-size: 12px;
+  position: relative;
+  margin-top: 3px;
+  padding-left: 16px;
+  font-size: 14px;
+  line-height: 1.65;
   color: var(--color-text-secondary);
   white-space: pre-line;
+}
+
+.year-dev-detail::before {
+  content: "◦";
+  position: absolute;
+  left: 2px;
+}
+
+/* "(React, C#, ...)"처럼 앞 줄에 이어지는 줄은 점 없이 */
+.year-dev-detail.is-continued::before {
+  content: none;
 }
 
 /* 연락처의 이메일 링크 + 복사 버튼 한 줄 배치 */
@@ -810,6 +855,25 @@ body {
 
 .content-view table tr:hover {
   background: var(--color-bg-tertiary);
+}
+
+/* 회사정보처럼 "항목 | 내용"인 표: 머리행 없이 항목은 흐리게 */
+.content-view table.kv-table {
+  background: transparent;
+}
+
+.content-view table.kv-table td:first-child {
+  width: 110px;
+  white-space: nowrap;
+  color: var(--color-text-secondary);
+}
+
+.content-view table.kv-table tr:last-child td {
+  border-bottom: none;
+}
+
+.content-view table.kv-table tr:hover {
+  background: transparent;
 }
 
 /* 교육 이력 기여도(잔디) 그래프 */
@@ -1058,6 +1122,13 @@ body {
   display: flex;
   align-items: center;
   height: 100%;
+  white-space: nowrap;
+}
+
+.status-left {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* 검색 모달 */
@@ -1311,9 +1382,13 @@ body {
     flex-wrap: wrap;
   }
 
+  .year-card-title {
+    white-space: normal;
+  }
+
   .year-card-period {
     flex-basis: 100%;
-    margin-left: 26px;
+    margin-left: 22px; /* 화살표 12 + 간격 10: 연도와 같은 시작선 */
   }
 
   .title-text {
@@ -1406,5 +1481,12 @@ body {
   .toast {
     max-width: calc(100vw - 20px);
   }
+
+  /* 좁은 화면에서는 상태바가 두 줄로 깨지지 않게 부가 정보만 숨긴다 */
+  .status-optional {
+    display: none;
+  }
+
+
 }
 

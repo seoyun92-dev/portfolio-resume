@@ -280,6 +280,12 @@ class PortfolioApp {
       tabEl.appendChild(closeBtn);
       this.tabBar.appendChild(tabEl);
     });
+
+    // 모바일처럼 탭이 많아 잘릴 때, 활성 탭이 보이도록 탭바만 가로 스크롤
+    const activeTabEl = this.tabBar.querySelector(".tab.active");
+    if (activeTabEl) {
+      activeTabEl.scrollIntoView({ block: "nearest", inline: "nearest" });
+    }
   }
 
   updateFileTreeActive() {
@@ -402,6 +408,24 @@ class PortfolioApp {
     }
   }
 
+  // "==강조==" 표시를 형광펜(<mark class="hl">)으로 바꿔 el에 붙인다.
+  // innerHTML 대신 텍스트 노드로 붙여서 데이터의 특수문자가 HTML로 해석되지 않게 한다.
+  appendRichText(el, text) {
+    const parts = String(text ?? "").split(/==(.+?)==/g);
+    parts.forEach((part, i) => {
+      if (!part) return;
+      if (i % 2 === 1) {
+        const mark = document.createElement("mark");
+        mark.className = "hl";
+        mark.textContent = part;
+        el.appendChild(mark);
+      } else {
+        el.appendChild(document.createTextNode(part));
+      }
+    });
+    return el;
+  }
+
   renderDevelopmentDetail(text) {
     const list = document.createElement("div");
     list.className = "year-dev-list";
@@ -423,19 +447,19 @@ class PortfolioApp {
         currentItem = ensureItem();
         const title = document.createElement("div");
         title.className = "year-dev-title";
-        title.textContent = trimmed.slice(2);
+        this.appendRichText(title, trimmed.slice(2));
         currentItem.appendChild(title);
       } else if (trimmed.startsWith(":")) {
         if (!currentItem) currentItem = ensureItem();
         const detail = document.createElement("div");
         detail.className = "year-dev-detail";
-        detail.textContent = trimmed.slice(1).trim();
+        this.appendRichText(detail, trimmed.slice(1).trim());
         currentItem.appendChild(detail);
       } else {
         if (!currentItem) currentItem = ensureItem();
         const plain = document.createElement("div");
-        plain.className = "year-dev-detail";
-        plain.textContent = trimmed;
+        plain.className = "year-dev-detail is-continued";
+        this.appendRichText(plain, trimmed);
         currentItem.appendChild(plain);
       }
     });
@@ -454,13 +478,13 @@ class PortfolioApp {
 
       case "paragraph":
         const p = document.createElement("p");
-        p.textContent = section.content;
+        this.appendRichText(p, section.content);
         return p;
 
       case "note": {
         const note = document.createElement("p");
         note.className = "content-note";
-        note.textContent = section.content;
+        this.appendRichText(note, section.content);
         return note;
       }
 
@@ -468,7 +492,7 @@ class PortfolioApp {
         const ul = document.createElement("ul");
         (section.items || []).forEach((item) => {
           const li = document.createElement("li");
-          li.textContent = item;
+          this.appendRichText(li, item);
           ul.appendChild(li);
         });
         return ul;
@@ -487,7 +511,7 @@ class PortfolioApp {
 
           const detail = document.createElement("div");
           detail.className = "detail-list-detail";
-          detail.textContent = item.detail;
+          this.appendRichText(detail, item.detail);
 
           entry.appendChild(title);
           entry.appendChild(detail);
@@ -512,7 +536,7 @@ class PortfolioApp {
         const infoList = document.createElement("ul");
         (section.items || []).forEach((item) => {
           const li = document.createElement("li");
-          li.textContent = item;
+          this.appendRichText(li, item);
           infoList.appendChild(li);
         });
         wrapper.appendChild(infoList);
@@ -525,7 +549,12 @@ class PortfolioApp {
         tableWrapper.className = "table-wrapper";
         const table = document.createElement("table");
 
-        if (section.headers) {
+        // "항목 | 내용" 머리행은 정보가 없어 숨기고, 항목-값 표 스타일을 적용한다
+        const isKeyValue =
+          section.headers?.[0] === "항목" && section.headers?.[1] === "내용";
+        if (isKeyValue) table.classList.add("kv-table");
+
+        if (section.headers && !isKeyValue) {
           const thead = document.createElement("thead");
           const tr = document.createElement("tr");
           section.headers.forEach((h) => {
@@ -543,7 +572,7 @@ class PortfolioApp {
             const tr = document.createElement("tr");
             row.forEach((cell) => {
               const td = document.createElement("td");
-              td.textContent = cell;
+              this.appendRichText(td, cell);
               tr.appendChild(td);
             });
             tbody.appendChild(tr);
@@ -578,7 +607,7 @@ class PortfolioApp {
 
           const desc = document.createElement("div");
           desc.className = "card-desc";
-          desc.textContent = item.description;
+          this.appendRichText(desc, item.description);
 
           card.appendChild(title);
           card.appendChild(desc);
@@ -675,24 +704,24 @@ class PortfolioApp {
           body.className = "year-card-body";
           body.id = `year-card-body-${idx}`;
 
-          const dl = document.createElement("dl");
-          [
-            ["업무", item.development],
-            ["성과", item.achievement],
-            ["메모", item.memo],
-          ].forEach(([fieldLabel, value]) => {
-            const dt = document.createElement("dt");
-            dt.textContent = fieldLabel;
-            const dd = document.createElement("dd");
-            if (fieldLabel === "업무") {
-              dd.appendChild(this.renderDevelopmentDetail(value || ""));
-            } else {
-              dd.textContent = value || "";
-            }
-            dl.appendChild(dt);
-            dl.appendChild(dd);
-          });
-          body.appendChild(dl);
+          // 성과를 먼저 보여 주고(강조선), 그 아래에 업무, 메모는 있을 때만 보여 준다
+          if (item.achievement) {
+            const result = document.createElement("p");
+            result.className = "year-result";
+            this.appendRichText(result, item.achievement);
+            body.appendChild(result);
+          }
+
+          if (item.development) {
+            body.appendChild(this.renderDevelopmentDetail(item.development));
+          }
+
+          if (item.memo) {
+            const memo = document.createElement("p");
+            memo.className = "year-memo";
+            this.appendRichText(memo, item.memo);
+            body.appendChild(memo);
+          }
 
           header.addEventListener("click", () => {
             const isExpanded = header.getAttribute("aria-expanded") === "true";
@@ -1152,7 +1181,9 @@ class PortfolioApp {
       return;
     }
 
-    const lines = this.generateCodeLines(file);
+    const lines = this.generateCodeLines(file).map((line) =>
+      line.replace(/==(.+?)==/g, "$1"),
+    );
     let lineNum = 1;
 
     lines.forEach((content) => {
