@@ -410,15 +410,21 @@ class PortfolioApp {
 
   // "==강조==" 표시를 형광펜(<mark class="hl">)으로 바꿔 el에 붙인다.
   // innerHTML 대신 텍스트 노드로 붙여서 데이터의 특수문자가 HTML로 해석되지 않게 한다.
+  // ==형광펜== 은 <mark class="hl">, **글자 강조** 는 <strong class="em-text"> 로 바꿔 넣는다.
   appendRichText(el, text) {
-    const parts = String(text ?? "").split(/==(.+?)==/g);
-    parts.forEach((part, i) => {
+    const parts = String(text ?? "").split(/(==.+?==|\*\*.+?\*\*)/g);
+    parts.forEach((part) => {
       if (!part) return;
-      if (i % 2 === 1) {
+      if (/^==.+==$/.test(part)) {
         const mark = document.createElement("mark");
         mark.className = "hl";
-        mark.textContent = part;
+        mark.textContent = part.slice(2, -2);
         el.appendChild(mark);
+      } else if (/^\*\*.+\*\*$/.test(part)) {
+        const strong = document.createElement("strong");
+        strong.className = "em-text";
+        strong.textContent = part.slice(2, -2);
+        el.appendChild(strong);
       } else {
         el.appendChild(document.createTextNode(part));
       }
@@ -1336,7 +1342,7 @@ class PortfolioApp {
     }
 
     const lines = this.generateCodeLines(file).map((line) =>
-      line.replace(/==(.+?)==/g, "$1"),
+      line.replace(/==(.+?)==/g, "$1").replace(/\*\*(.+?)\*\*/g, "$1"),
     );
     let lineNum = 1;
 
